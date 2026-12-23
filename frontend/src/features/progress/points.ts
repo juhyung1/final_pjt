@@ -46,17 +46,6 @@ export function dateLabel(date: string): string {
   return match ? `${Number(match[1])}월 ${Number(match[2])}일` : date
 }
 
-/** 날짜 목록(기록 하나당 한 줄) → 날짜별 그날의 기록 수. 오래된 날짜부터, 마지막 limit 개만 돌려준다. */
-export function buildActivityPoints(dates: string[], limit = MAX_POINTS): ProgressPoint[] {
-  const perDay = new Map<string, number>()
-  for (const date of dates) perDay.set(date, (perDay.get(date) ?? 0) + 1)
-  const all = [...perDay.keys()].sort().map((date) => {
-    const count = perDay.get(date) ?? 0
-    return { date, label: dateLabel(date), value: count, count }
-  })
-  return all.slice(-limit)
-}
-
 /** 체크아웃 → 날짜별 "또 하고 싶음" 평균(소수 첫째 자리). 점수가 없는 체크아웃은 빼고, 오래된 날짜부터 마지막 limit 개. */
 export function buildPreferencePoints(
   checkins: ScoredCheckin[],

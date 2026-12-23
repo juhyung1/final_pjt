@@ -14,9 +14,10 @@ export const NOTIFICATION_STREAM_URL = `${import.meta.env.VITE_API_BASE_URL ?? '
 export async function fetchNotifications(
   page = 0,
   size = 20,
+  unreadOnly = false,
 ): Promise<PageResponse<NotificationItem>> {
   const { data } = await http.get<PageResponse<NotificationItem>>('/notifications', {
-    params: { page, size },
+    params: { page, size, ...(unreadOnly && { unreadOnly }) },
   })
   return data
 }

@@ -160,7 +160,9 @@ class GoogleLoginApiTest {
     @Test void 구글_가입_회원의_탈퇴는_같은_구글_계정으로_다시_인증한_뒤에만_된다() throws Exception {
         signInThroughGoogle("");
         signup("{\"name\":\"구글\",\"nickname\":\"떠날사람\",\"agreeTerms\":true,\"agreePrivacy\":true}");
-        mvc.perform(get("/api/users/me").session(session)).andExpect(jsonPath("$.loginType").value("GOOGLE"));
+        mvc.perform(get("/api/users/me").session(session)).andExpect(jsonPath("$.loginType").value("GOOGLE"))
+                // 구글 회원의 주소는 연결 행에서 읽는다. 공개 프로필에는 없다
+                .andExpect(jsonPath("$.email").value("fake-user@example.com"));
 
         mvc.perform(csrf(delete("/api/users/me")).session(session).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"));

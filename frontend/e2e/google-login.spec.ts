@@ -67,22 +67,27 @@ test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다'
   await page.getByLabel('아이디').fill('google_e2e')
   await page.locator('input[autocomplete="current-password"]').fill('mock-only')
   await page.locator('input[autocomplete="current-password"]').press('Enter')
-  await expect(page).toHaveURL(/\/settings\?tab=withdraw$/)
+  // 예전 주소(?tab=withdraw)는 계정 관리에서 탈퇴 창을 연 모습으로 보인다
+  await expect(page).toHaveURL(/\/settings\?tab=account$/)
 
   await expect(page.getByText('구글로 가입한 계정이라')).toBeVisible()
   await expect(page.getByRole('button', { name: '구글로 다시 확인' })).toBeVisible()
   await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeDisabled()
   await expect(page.getByLabel('비밀번호 확인')).toHaveCount(0)
 
-  // 서버 콜백이 재인증 성공으로 돌려보낸 상태: 탈퇴 카드가 바로 열리고 탈퇴하기가 켜진다
+  // 서버 콜백이 재인증 성공으로 돌려보낸 상태: 탈퇴 창이 바로 열리고 탈퇴하기가 켜진다
   await page.goto('/settings?reauth=google')
   await expect(page.getByText('구글 계정을 확인했어요')).toBeVisible()
   await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeEnabled()
-  await expect(page).toHaveURL(/\/settings\?tab=withdraw$/)
+  await expect(page).toHaveURL(/\/settings\?tab=account$/)
 
-  // 취소하면 탈퇴 칸이 닫히고 개인정보로 돌아간다(돌아온 표시가 남아 탈퇴 칸이 다시 열리지 않는다)
-  await page.getByRole('main').getByRole('button', { name: '취소' }).click()
-  await expect(page).toHaveURL(/\/settings$/)
+  // 취소하면 창이 닫히고, 개인정보에는 내부 아이디 대신 구글 이메일이 보인다
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click()
   await expect(page.getByRole('button', { name: '탈퇴하기' })).toHaveCount(0)
-  await expect(page.getByLabel('닉네임')).toBeVisible()
+  await page
+    .getByRole('navigation', { name: '설정 메뉴' })
+    .getByRole('link', { name: '개인정보' })
+    .click()
+  await expect(page.locator('main').getByText('google-user@example.com')).toBeVisible()
+  await expect(page.locator('main').getByText('google_e2e')).toHaveCount(0)
 })

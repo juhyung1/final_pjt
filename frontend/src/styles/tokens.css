@@ -84,15 +84,6 @@
   --ds-color-link: var(--ds-color-primary-600);
   --ds-color-focus: var(--ds-color-primary-500);
 
-  /* 알림 종류 색 (notify/*) */
-  --ds-color-notify-feedback: var(--ds-color-primary-600);
-  --ds-color-notify-team: var(--ds-color-indigo-500);
-  --ds-color-notify-comment: var(--ds-color-purple-300);
-  --ds-color-notify-follow: var(--ds-color-primary-400);
-  --ds-color-notify-ai-success: var(--ds-color-mint-600);
-  --ds-color-notify-ai-fail: var(--ds-color-coral-600);
-  --ds-color-notify-deadline: var(--ds-color-amber-600);
-
   /* ─── 화면 값: 변수 없이 화면 프레임에 그대로 쓰인 색 (등장 횟수는 2026-12-06 측정) ─────── */
   --ds-color-ink: #0b1426; /* 제목·본문·주요 버튼 (목업 v2 잉크) */
   --ds-color-ink-soft: #5b6a84; /* 보조 글자 (목업 v2 mute) */

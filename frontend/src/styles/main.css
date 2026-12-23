@@ -97,13 +97,6 @@
   --color-border-strong: var(--ds-color-border-strong);
   --color-link: var(--ds-color-link);
   --color-focus: var(--ds-color-focus);
-  --color-notify-feedback: var(--ds-color-notify-feedback);
-  --color-notify-team: var(--ds-color-notify-team);
-  --color-notify-comment: var(--ds-color-notify-comment);
-  --color-notify-follow: var(--ds-color-notify-follow);
-  --color-notify-ai-success: var(--ds-color-notify-ai-success);
-  --color-notify-ai-fail: var(--ds-color-notify-ai-fail);
-  --color-notify-deadline: var(--ds-color-notify-deadline);
 
   /* 화면 값: 변수 없이 화면에 쓰인 색 */
   --color-ink: var(--ds-color-ink);

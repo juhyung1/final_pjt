@@ -9,6 +9,8 @@ export interface UserAccount {
   jobRoleIds: number[]
   /** 비밀번호 회원(PASSWORD) 또는 구글 가입 회원(GOOGLE, 비밀번호 없음). 탈퇴 확인 방식을 고른다 */
   loginType?: 'PASSWORD' | 'GOOGLE'
+  /** 본인에게만 보이는 이메일. 예전 아이디로 가입한 회원은 null */
+  email?: string | null
 }
 
 /** GET /auth/google/pending: 처음 들어온 구글 계정의 이메일(가입 화면에 보여 준다). */

@@ -72,12 +72,13 @@ class AuthFlowTest {
 		mvc.perform(put("/api/users/me/interest-roles").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"jobRoleIds\":[999999]}"))
 				.andExpect(status().isBadRequest());
-		mvc.perform(get("/api/users/me").session(session)).andExpect(jsonPath("$.jobRoleIds.length()").value(2));
+		mvc.perform(get("/api/users/me").session(session)).andExpect(jsonPath("$.jobRoleIds.length()").value(2))
+				.andExpect(jsonPath("$.email").value("auth-flow@example.com"));
 		jdbc.update("INSERT INTO post(author_id,board_type,title,body,visibility,anonymous) VALUES (?,'FREE','공개','body','PUBLIC',FALSE)", id);
 		jdbc.update("INSERT INTO post(author_id,board_type,title,body,visibility,anonymous) VALUES (?,'FREE','익명','body','PUBLIC',TRUE)", id);
 		jdbc.update("INSERT INTO post(author_id,board_type,title,body,visibility,anonymous) VALUES (?,'FREE','비공개','body','PRIVATE',FALSE)", id);
 		mvc.perform(get("/api/users/" + id).session(session)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.nickname").value("새별명")).andExpect(jsonPath("$.name").doesNotExist())
+				.andExpect(jsonPath("$.nickname").value("새별명")).andExpect(jsonPath("$.name").doesNotExist()).andExpect(jsonPath("$.email").doesNotExist())
 				.andExpect(jsonPath("$.activities.length()").value(1)).andExpect(jsonPath("$.activities[0].title").value("공개"));
 		mvc.perform(post("/api/auth/logout").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue()))
 				.andExpect(status().isNoContent());

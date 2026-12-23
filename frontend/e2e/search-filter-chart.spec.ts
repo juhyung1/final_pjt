@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { expectNoHorizontalOverflow, loginAs } from './helpers'
 
 // 화면 정리 5: 게시판 검색 범위, 실시간 공고 지역 칸, 진행 기록 그래프.
 
@@ -38,10 +38,10 @@ test('실시간 공고 지역은 여러 곳을 고르고 "전국"으로 한 번�
   await expect(all).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('진행 기록은 가장 최근 날짜를 고른 채 열리고, 막대를 누르면 그날로 바뀐다', async ({
+test('하고 싶은 일 그래프는 가장 최근 날짜를 고른 채 열리고, 막대를 누르면 그날로 바뀐다', async ({
   page,
 }) => {
-  await loginAs(page, '/analysis/progress')
+  await loginAs(page, '/analysis/progress?tab=preference')
   const bars = page.getByRole('group', { name: '진행 그래프' }).getByRole('button')
   await expect(bars.last()).toHaveAttribute('aria-pressed', 'true')
   await bars.first().click()
@@ -53,7 +53,7 @@ test('진행 기록은 가장 최근 날짜를 고른 채 열리고, 막대를 �
   await expect(bars.first()).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('진행 기록 두 탭은 날짜마다 떨어진 막대이고, 값은 그날 것만 적으며 겹치지 않는다', async ({
+test('기록 잔디는 가장 최근 기록을 고른 채 열리고, 칸을 누르면 그날 경험이 아래에 나온다', async ({
   page,
 }) => {
   // mock 경험 기록은 하루 1건씩이라, 11월 25일 기록을 28일로 옮겨 같은 날 2건인 날짜를 만든다
@@ -62,12 +62,24 @@ test('진행 기록 두 탭은 날짜마다 떨어진 막대이고, 값은 그�
     const body = await response.text()
     await route.fulfill({ response, body: body.replace(/2026-11-25/g, '2026-11-28') })
   })
+  await page.clock.setFixedTime(new Date('2026-12-23T10:00:00+09:00'))
   await loginAs(page, '/analysis/progress')
-  const chart = page.getByRole('group', { name: '진행 그래프' })
-  // 값은 그날 남긴 건수다. 앞 날짜의 기록은 더하지 않는다.
-  await expect(chart.getByRole('button', { name: '11월 28일 2건 선택' })).toBeVisible()
-  await expect(chart.getByRole('button', { name: '11월 18일 1건 선택' })).toBeVisible()
+  const grass = page.getByRole('group', { name: '날짜별 기록 수' })
+  const latest = grass.getByRole('button', { name: '11월 28일 2건' })
+  await expect(latest).toHaveAttribute('aria-pressed', 'true')
+  await expect(latest).toBeInViewport()
+  await expect(page.getByRole('heading', { name: '11월 28일 기록 2건' })).toBeVisible()
 
+  await grass.getByRole('button', { name: '11월 18일 1건' }).press('Enter')
+  await expect(page.getByRole('heading', { name: '11월 18일 기록 1건' })).toBeVisible()
+  await expect(latest).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: '이전', exact: true })).toBeDisabled()
+  await expectNoHorizontalOverflow(page)
+})
+
+test('하고 싶은 일은 날짜마다 떨어진 막대이고 서로 겹치지 않는다', async ({ page }) => {
+  await loginAs(page, '/analysis/progress?tab=preference')
+  const chart = page.getByRole('group', { name: '진행 그래프' })
   const expectSeparateBars = async (unit: string) => {
     const buttons = chart.getByRole('button')
     await expect(buttons.first()).toHaveAttribute('aria-label', new RegExp(`${unit} 선택$`))
@@ -100,7 +112,5 @@ test('진행 기록 두 탭은 날짜마다 떨어진 막대이고, 값은 그�
     expect(problems).toEqual([])
   }
 
-  await expectSeparateBars('건')
-  await page.getByRole('tab', { name: '하고 싶은 일' }).click()
   await expectSeparateBars('점')
 })

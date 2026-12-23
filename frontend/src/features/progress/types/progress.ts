@@ -5,8 +5,8 @@ export type ProgressTab = 'activity' | 'preference'
 export interface ProgressPoint {
   date: string
   label: string // "12월 4일"
-  value: number // 막대 높이: activity 는 그 날 남긴 기록 수, preference 는 그 날 "또 하고 싶음" 평균(1~5)
-  count: number // 그 날 새로 생긴 기록 수(activity) 또는 체크아웃 수(preference)
+  value: number // 막대 높이: 그 날 "또 하고 싶음" 평균(1~5)
+  count: number // 그 날 체크아웃 수
 }
 
 export interface PlotPoint extends ProgressPoint {

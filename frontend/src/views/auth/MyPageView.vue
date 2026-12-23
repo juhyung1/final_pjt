@@ -1,46 +1,35 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import ActivitySummaryCard from '@/features/account/components/ActivitySummaryCard.vue'
 import InterestRolesSection from '@/features/account/components/InterestRolesSection.vue'
+import ProfileOverview from '@/features/account/components/ProfileOverview.vue'
 import ProfileSection from '@/features/account/components/ProfileSection.vue'
 import RecordBackupCard from '@/features/account/components/RecordBackupCard.vue'
-import { useActivitySummary } from '@/features/account/composables/useActivitySummary'
 import { useMyPage } from '@/features/account/composables/useMyPage'
 
-// S-03 마이페이지: 활동 요약·관심 직무·실험 제약·기록 백업.
-// 왼쪽 목록(SectionSidebar)에서 고른 항목(?tab=)만 한 블록에 보인다(12/22). 개인정보·비밀번호·계정·탈퇴는 설정(SettingsView)에 있다.
+// S-03 마이페이지: 프로필·관심 직무·실험 제약·기록 백업. 왼쪽 내 정보 상자와 밑줄 탭은 틀(AppLayout)이 그리고, 여기서는 고른 탭(?tab=)의 내용만 보인다.
+// 개인정보·비밀번호·계정·탈퇴는 설정(SettingsView)에 있다.
 const route = useRoute()
 const page = useMyPage()
-const { summary } = useActivitySummary()
 const { account, profile } = page
-// 멘토 신청은 없앴다(12/23, 멘토는 운영자가 정한다). 예전 주소 ?tab=mentor 는 첫 항목을 연다.
-const TABS = ['roles', 'limits', 'backup']
+// 멘토 신청은 없앴다(12/23, 멘토는 운영자가 정한다). 예전 주소 ?tab=mentor 는 첫 탭을 연다.
+const TITLES = { roles: '관심 직무', limits: '실험 제약', backup: '기록 백업' } as const
+type Tab = keyof typeof TITLES
+const isTab = (value: string): value is Tab => value in TITLES
 const tab = computed(() => {
   const value = String(route.query.tab ?? '')
-  return TABS.includes(value) ? value : 'summary'
+  return isTab(value) ? value : null
 })
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <BasePageHeader title="마이페이지">
-      <RouterLink
-        class="text-label font-bold text-primary-600"
-        :to="{ name: 'UserProfile', params: { id: String(page.userId.value) } }"
-      >
-        내 공개 프로필 보기
-      </RouterLink>
-    </BasePageHeader>
+  <div class="flex flex-col gap-5">
+    <BasePageHeader :title="tab ? TITLES[tab] : '프로필'" />
     <p v-if="page.error.value" class="text-sm text-danger-ink" role="alert">
       {{ page.error.value }}
     </p>
-    <template v-if="tab === 'summary'">
-      <ActivitySummaryCard :summary="summary" />
-      <AiQuotaNotice />
-    </template>
+    <ProfileOverview v-if="!tab" :user-id="page.userId.value" />
     <InterestRolesSection
       v-else-if="tab === 'roles'"
       v-model="account.jobRoleIds"

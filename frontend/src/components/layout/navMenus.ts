@@ -109,13 +109,13 @@ export const ADMIN_MENU: NavMenu = {
   ],
 }
 
-// 마이페이지와 설정(12/22): 상단 메뉴에는 없고, 화면 왼쪽 목록으로만 쓴다. ?tab= 항목은 고른 것만 한 블록에 보이고, 내 팀·커뮤니티 활동·GitHub 연결은 자기 화면으로 간다.
+// 마이페이지와 설정(12/22): 상단 메뉴에는 없다. 설정은 화면 왼쪽 목록(SectionSidebar), 마이페이지는 상자 위 밑줄 탭(MyPageTabs, 12/23)이 쓴다. ?tab= 항목은 고른 것만 보이고, 내 팀·커뮤니티 활동·GitHub 연결은 자기 화면으로 간다.
 export const MY_PAGE_MENU: NavMenu = {
   label: '마이페이지',
   to: '/me',
   match: ['/me', '/team', '/community/activity', '/github'],
   children: [
-    { to: '/me', title: '활동 요약' },
+    { to: '/me', title: '프로필' },
     { to: '/me?tab=roles', title: '관심 직무' },
     { to: '/me?tab=limits', title: '실험 제약' },
     { to: '/team', title: '내 팀' },
@@ -132,7 +132,6 @@ export const SETTINGS_MENU: NavMenu = {
     { to: '/settings', title: '개인정보' },
     { to: '/settings?tab=password', title: '비밀번호' },
     { to: '/settings?tab=account', title: '계정 관리' },
-    { to: '/settings?tab=withdraw', title: '회원 탈퇴' },
   ],
 }
 

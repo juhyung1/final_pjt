@@ -238,6 +238,11 @@ public class GoogleLoginService {
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 	}
 
+	/** 구글 회원의 이메일(GET /api/users/me 의 email, 본인에게만). 구글 회원이 아니면 빈 값. */
+	public Optional<String> emailOf(long userId) {
+		return accounts.findGoogleEmail(userId);
+	}
+
 	/** PKCE S256: base64url(SHA-256(verifier)). */
 	static String challenge(String verifier) {
 		try {

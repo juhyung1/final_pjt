@@ -31,7 +31,7 @@ const BANNER_CLASSES = {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
+  <div class="flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader title="GitHub 연결" />
 
     <p
