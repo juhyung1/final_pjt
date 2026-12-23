@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseDonut from '@/components/common/BaseDonut.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -17,8 +18,6 @@ interface Props {
 const { posting } = defineProps<Props>()
 const { auth, loading, error, hasCountable, rows, matched, load } = usePostingMatch(() => posting)
 
-const RING = 2 * Math.PI * 30
-const dash = computed(() => `${(RING * matched.value) / Math.max(1, rows.value.length)} ${RING}`)
 const loginTarget = computed(() => ({
   name: 'Login',
   query: { redirect: `/postings/${posting.id}` },
@@ -40,19 +39,10 @@ const loginTarget = computed(() => ({
     </LoadError>
     <template v-else-if="rows.length">
       <div class="flex items-center gap-4">
-        <svg viewBox="0 0 72 72" class="size-18 shrink-0" aria-hidden="true" fill="none">
-          <circle cx="36" cy="36" r="30" stroke-width="8" class="stroke-line-soft" />
-          <circle
-            v-if="matched"
-            cx="36"
-            cy="36"
-            r="30"
-            stroke-width="8"
-            class="stroke-primary-600"
-            :stroke-dasharray="dash"
-            transform="rotate(-90 36 36)"
-          />
-        </svg>
+        <BaseDonut
+          :segments="[{ value: matched, color: 'stroke-primary-600' }]"
+          :total="rows.length"
+        />
         <p class="text-body-md text-ink">
           요구 역량 {{ rows.length }}개 중
           <strong class="font-semibold text-primary-600">{{ matched }}개</strong>가 내 기록에 있어요

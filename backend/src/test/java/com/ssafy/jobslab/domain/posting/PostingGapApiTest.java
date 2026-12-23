@@ -75,6 +75,20 @@ class PostingGapApiTest {
 	}
 
 	@Test
+	void 직무별_요구_역량_비율은_비회원도_본다() throws Exception {
+		mockMvc.perform(get("/api/postings/requirement-stats").param("jobRoleId", "1").with(anonymous()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.postingCount").value(3))
+				.andExpect(jsonPath("$.items", hasSize(2)))
+				.andExpect(jsonPath("$.items[0].competencyId").value(1))
+				.andExpect(jsonPath("$.items[0].ratio").value(100.0))
+				.andExpect(jsonPath("$.items[1].ratio").value(66.7))
+				.andExpect(jsonPath("$.items[0].experienceIds").doesNotExist());
+		mockMvc.perform(get("/api/postings/requirement-stats").param("jobRoleId", "999").with(anonymous()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
 	void 요구_역량을_근거_있음과_기록_없음으로_나눈다() throws Exception {
 		mockMvc.perform(get("/api/postings/gap").param("jobRoleId", "1"))
 				.andExpect(status().isOk())

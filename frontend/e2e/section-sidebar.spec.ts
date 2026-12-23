@@ -7,7 +7,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 
 const SECTIONS: [string, string, string[]][] = [
   ['/experiences', '경험 기록', ['경험 목록', '새 경험 기록', '진행 기록']],
-  ['/analysis', '직무 분석', ['내 직무 분석', '직무 비교', '직무 희망 카드', '공유 관리']],
+  ['/analysis', '직무 분석', ['내 직무 분석', '직무 목록·비교', '직무 희망 카드', '공유 관리']],
   ['/experiments', '실험실', ['내 실험', '실험 제안', '챌린지']],
   ['/postings', '채용 공고', ['등록 공고', '실시간 공고', '관심 공고', '자소서', '지원 관리']],
   ['/community', '커뮤니티', ['실험 후기', '멘토 Q&A', '자유 게시판', '팀 모집']],
