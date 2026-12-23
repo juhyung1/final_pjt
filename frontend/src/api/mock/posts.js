@@ -341,9 +341,9 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       .toLowerCase()
     if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
     const searchIn = params.searchIn || 'title_body'
-    if (!['title_body', 'title'].includes(searchIn))
-      return error(400, 'INVALID_SEARCH_IN', 'searchIn 은 title_body·title 중 하나로 주세요.')
-    const searchText = (p) => (searchIn === 'title' ? p.title : `${p.title}\n${p.body}`)
+    if (!['title_body', 'title', 'body'].includes(searchIn))
+      return error(400, 'INVALID_SEARCH_IN', 'searchIn 은 title_body·title·body 중 하나로 주세요.')
+    const searchText = (p) => (searchIn === 'title_body' ? `${p.title}\n${p.body}` : p[searchIn])
     const sort = params.sort || 'latest'
     if (!POST_SORTS.includes(sort))
       return error(400, 'INVALID_SORT', 'sort 는 latest·views·likes 중 하나로 주세요.')

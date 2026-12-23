@@ -162,7 +162,7 @@
   </select>
 
   <select id="findProfile" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$ProfileRow">
-    SELECT weekly_minutes, learning_stage, project_name, project_end_date FROM user_profile WHERE user_id = #{userId}
+    SELECT weekly_minutes, project_name, project_end_date FROM user_profile WHERE user_id = #{userId}
   </select>
 
   <select id="findRetroExperiment" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$RetroExperimentRow">

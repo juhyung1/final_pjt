@@ -2,6 +2,13 @@ import type { JobRole } from '@/types/jobRole'
 import type { PostSearchIn } from '@/types/community'
 import { NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/utils/postRole'
 
+/** 검색어 칩 앞에 붙이는 검색 범위. 기본(제목+내용)이면 적지 않는다. */
+const SCOPE_PREFIX: Record<PostSearchIn, string> = {
+  title_body: '',
+  title: '제목: ',
+  body: '내용: ',
+}
+
 interface PostListChipFilters {
   jobRoleId: string
   keyword: string
@@ -27,7 +34,7 @@ export function postListChips(
   if (filters.keyword)
     chips.push({
       key: 'keyword',
-      text: `${filters.searchIn === 'title' ? '제목: ' : ''}"${filters.keyword}"`,
+      text: `${SCOPE_PREFIX[filters.searchIn ?? 'title_body']}"${filters.keyword}"`,
     })
   return chips
 }

@@ -4,7 +4,6 @@ import { login, openScreen } from './helpers'
 const SCREENS = [
   '/',
   '/me',
-  '/me?tab=stage',
   '/me?tab=roles',
   '/me?tab=limits',
   '/me?tab=mentor',

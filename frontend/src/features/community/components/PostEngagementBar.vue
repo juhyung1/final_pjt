@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, toRef, watch } from 'vue'
+import { toRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import { useToast } from '@/features/notification/composables/useToast'
 import type { Post } from '@/types/community'
 import { usePostEngagement } from '../composables/usePostEngagement'
 import PostEngagementButton from './PostEngagementButton.vue'
 import PostReportModal from './PostReportModal.vue'
 
 // S-24 글 아래 좋아요·스크랩·신고 줄 (WT-07). 상태는 usePostEngagement, 신고 입력은 PostReportModal 이 맡는다.
+// 결과는 버튼 색과 숫자로만 보이고 토스트는 띄우지 않는다(12/23 사용자 결정). 실패하면 버튼 아래에 이유를 적는다.
 // 비회원이 누르면 요청 없이 로그인 안내가 나온다. 내 글에는 신고 버튼이 없다(서버도 403).
 interface Props {
   post: Post
@@ -15,24 +15,6 @@ interface Props {
 
 const props = defineProps<Props>()
 const e = usePostEngagement(toRef(props, 'post'))
-
-// 스크랩 결과는 공용 토스트로 알린다. 다른 글로 바뀌거나 화면을 떠나면 닫는다("실행 취소"가 다른 글에 닿지 않게).
-const { showToast } = useToast()
-let dismiss: (() => void) | undefined
-watch(e.scrapNotice, (notice) => {
-  if (!notice) return dismiss?.()
-  dismiss = showToast({
-    title: notice.scrapped ? '글을 스크랩했어요' : '스크랩에서 뺐어요',
-    action: { label: '실행 취소', onClick: e.onScrap, isUndo: true },
-    ...(notice.scrapped && {
-      link: {
-        label: '스크랩한 글 보기 →',
-        to: { name: 'CommunityActivity', query: { type: 'SCRAPPED' } },
-      },
-    }),
-  })
-})
-onBeforeUnmount(() => dismiss?.())
 </script>
 
 <template>

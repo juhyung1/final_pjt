@@ -138,8 +138,8 @@ export interface CommentThread {
 /** 게시판 목록 정렬: 최신순(기본)·조회수순·좋아요순 */
 export type PostSortValue = 'latest' | 'views' | 'likes'
 
-/** 게시판 검색 범위: 제목+내용(기본)·제목만 */
-export type PostSearchIn = 'title_body' | 'title'
+/** 게시판 검색 범위: 제목+내용(기본)·제목만·내용만 */
+export type PostSearchIn = 'title_body' | 'title' | 'body'
 
 /** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */
 export interface PostListParams {

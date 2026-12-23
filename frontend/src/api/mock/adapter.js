@@ -61,7 +61,6 @@ let mockProfile = {
   currentRole: '',
 }
 let mockRoles = []
-let mockStage = ''
 
 function readSession() {
   try {
@@ -316,7 +315,6 @@ function handle(config) {
       url === '/users/me'
         ? {
             ...sessionUser,
-            learningStage: mockStage,
             jobRoleIds: mockRoles,
             loginType: String(sessionUser.loginId).startsWith('google_') ? 'GOOGLE' : 'PASSWORD',
           }
@@ -345,13 +343,8 @@ function handle(config) {
     if (url === '/users/me' && method === 'patch') {
       if (body.nickname != null && nicknameTaken(body.nickname, sessionUser.nickname))
         return nicknameDuplicate()
-      mockStage = body.learningStage
       writeSession({ ...sessionUser, nickname: body.nickname })
-      return respond(config, 200, {
-        ...sessionUser,
-        learningStage: mockStage,
-        jobRoleIds: mockRoles,
-      })
+      return respond(config, 200, { ...sessionUser, jobRoleIds: mockRoles })
     }
     if (url === '/users/me' && method === 'delete') {
       // 구글 가입 회원: mock 은 구글 재인증을 흉내 내지 않으므로 비밀번호 없이 오면 서버처럼 재인증을 요구한다
@@ -365,7 +358,6 @@ function handle(config) {
         return respond(config, 400, errorBody('INVALID_PASSWORD', '비밀번호를 입력해 주세요.'))
       writeSession(null)
       mockRoles = []
-      mockStage = ''
       mockProfile = {
         weeklyMinutes: null,
         exploreGoal: '',

@@ -43,7 +43,7 @@ public class UserController {
     public record Profile(@Min(0) Integer weeklyMinutes, String exploreGoal,
             @Size(max=255) String projectName, java.time.LocalDate projectEndDate,
             @Size(max=100) String currentRole) { }
-    public record Update(@Size(min=1,max=50) String nickname, @Size(max=50) String learningStage) { }
+    public record Update(@Size(min=1,max=50) String nickname) { }
     public record Roles(List<Long> jobRoleIds) { }
     /** 비밀번호 회원은 password 필수, 구글 가입 회원은 비우고 먼저 구글 재인증(/api/auth/google/start?mode=reauth)을 한다. */
     public record Withdrawal(@Size(max=72) String password) { }
@@ -80,7 +80,6 @@ public class UserController {
         // 화면이 탈퇴 확인 방식을 고른다: 비밀번호가 없으면 구글 가입 회원(GOOGLE), 있으면 PASSWORD
         Boolean hasPassword = db.queryForObject("SELECT password_hash <> '' FROM users WHERE id = ?", Boolean.class, user.id());
         result.put("loginType", Boolean.TRUE.equals(hasPassword) ? "PASSWORD" : "GOOGLE");
-        result.put("learningStage", db.query("SELECT learning_stage FROM user_profile WHERE user_id = ?", rs -> rs.next() ? rs.getString(1) : null, user.id()));
         result.put("jobRoleIds", db.queryForList("SELECT job_role_id FROM user_interest_role WHERE user_id = ?", Long.class, user.id()));
         return result;
     }
@@ -125,16 +124,12 @@ public class UserController {
             if (input.nickname().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_NICKNAME", "닉네임을 입력해 주세요.");
             String nickname = input.nickname().trim();
             String current = db.queryForObject("SELECT nickname FROM users WHERE id=?", String.class, user.id());
-            // 지금 닉네임 그대로면 검사하지 않는다. 화면은 학습 단계만 바꿔도 닉네임을 같이 보내는데, 중복 검사(12/21) 전부터
-            // 다른 회원과 닉네임이 겹친 회원이 다른 칸을 저장하지 못하면 안 된다. 바꿀 때만 검사한다(자기 id 는 빼고 센다).
+            // 지금 닉네임 그대로면 검사하지 않는다. 중복 검사(12/21) 전부터 다른 회원과 닉네임이 겹친 회원이 그대로 저장을
+            // 눌렀을 때 409가 나면 안 된다. 바꿀 때만 검사한다(자기 id 는 빼고 센다).
             if (!nickname.equals(current)) {
                 accounts.checkNickname(nickname, user.id());
                 db.update("UPDATE users SET nickname=? WHERE id=?", nickname, user.id());
             }
-        }
-        if (input.learningStage() != null) {
-            ensureProfile(user.id());
-            db.update("UPDATE user_profile SET learning_stage=? WHERE user_id=?", input.learningStage(), user.id());
         }
         return me(user);
     }

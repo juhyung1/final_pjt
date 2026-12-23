@@ -64,7 +64,7 @@ export async function saveMyProfile(payload: ProfilePayload): Promise<UserProfil
   return data
 }
 
-/** PATCH /users/me — 닉네임·학습 단계. 응답의 닉네임을 로그인 정보에 반영하는 것은 부른 쪽이다. */
+/** PATCH /users/me — 닉네임. 응답의 닉네임을 로그인 정보에 반영하는 것은 부른 쪽이다. */
 export async function updateMyAccount(payload: AccountPayload): Promise<UserAccount> {
   const { data } = await http.patch<UserAccount>('/users/me', payload)
   return data

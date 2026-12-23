@@ -1,12 +1,11 @@
 // 회원·프로필 타입. 근거: UserController.java(Profile·Update·Roles·Withdrawal record, GET /users/me·/users/{id} 의 Map 응답), AuthController.UserResponse.
 
-/** GET /users/me, PATCH /users/me, PUT /users/me/interest-roles 응답. 서버는 Map 으로 id·loginId·nickname·role·learningStage·jobRoleIds 를 준다. */
+/** GET /users/me, PATCH /users/me, PUT /users/me/interest-roles 응답. 서버는 Map 으로 id·loginId·nickname·role·jobRoleIds 를 준다. */
 export interface UserAccount {
   id: number
   loginId: string
   nickname: string
   role: string
-  learningStage: string | null
   jobRoleIds: number[]
   /** 비밀번호 회원(PASSWORD) 또는 구글 가입 회원(GOOGLE, 비밀번호 없음). 탈퇴 확인 방식을 고른다 */
   loginType?: 'PASSWORD' | 'GOOGLE'
@@ -32,11 +31,10 @@ export interface GoogleSignupResult {
   redirect: string
 }
 
-/** 마이페이지가 입력칸에 쓰는 계정 값. 학습 단계가 서버에서 null 이면 고치기 전까지 null 그대로 두고(보내도 서버가 바꾸지 않는다) 입력칸에는 빈 글자로 보인다. */
+/** 마이페이지와 설정이 입력칸에 쓰는 계정 값 */
 export interface AccountForm {
   loginId: string
   nickname: string
-  learningStage: string | null
   jobRoleIds: number[]
 }
 
@@ -121,7 +119,6 @@ export interface InterestRolesPayload {
 /** PATCH /users/me 본문(서버 Update record). */
 export interface AccountPayload {
   nickname: string
-  learningStage: string | null
 }
 
 /** 공개 프로필의 공개 활동 한 건(post.id, post.title). */

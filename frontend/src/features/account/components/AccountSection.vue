@@ -5,7 +5,7 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import type { AccountForm } from '@/types/user'
 
 // 설정 "개인정보": 아이디(고칠 수 없음)·닉네임. 저장 결과는 버튼 왼쪽에 "저장했어요"로 보인다(Figma S-03).
-// 학습 단계는 마이페이지가 맡는다. 불러오기 전에는 저장할 수 없다.
+// 불러오기 전에는 저장할 수 없다.
 interface Props {
   loaded: boolean
   saved: boolean
