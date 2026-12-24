@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { EXPERIENCE_TYPES } from '@/api/experiences'
 import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseDatePresets from '@/components/common/BaseDatePresets.vue'
-import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
+import JobRoleFilterSelect from '@/components/common/JobRoleFilterSelect.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import { seoulToday } from '@/api/challengeStreak'
 import type { CompetencyOption, JobRoleOption } from '@/types/experience'
 import { EXPERIENCE_MIN_DATE } from '@/utils/experiencePeriod'
-import { roleOptions } from '../experienceFilterChips'
 import type { ExperienceFilters } from '../types/list'
 
 // S-06 필터 창(검색창의 깔때기 버튼으로 연다): 직무 · 기간 · 종류 · 역량. 값이 바뀌면 apply 를 보내 부모가 주소를 바꾸게 한다.
@@ -20,14 +19,13 @@ interface Props {
   rangeError: string
 }
 
-const { roles } = defineProps<Props>()
+defineProps<Props>()
 defineEmits<{ (e: 'apply'): void; (e: 'reset'): void; (e: 'close'): void }>()
 const filters = defineModel<ExperienceFilters>({ required: true })
 // 달력에서 고를 수 있는 날짜는 작성 폼과 같은 2000-01-01 ~ 오늘(서울 기준)이다. 직접 친 값은 부모의 rangeError 가 막는다.
 const today = seoulToday()
 // 날짜 칸에 치다 만 글자는 값이 '' 라 초기화해도 값이 안 바뀐다. key 를 바꿔 칸을 새로 그려 글자까지 비운다.
 const resetCount = ref(0)
-const jobOptions = computed(() => roleOptions(roles))
 </script>
 
 <template>
@@ -53,16 +51,12 @@ const jobOptions = computed(() => roleOptions(roles))
         ×
       </button>
     </div>
-    <BaseOptionGroup
-      v-if="roles.length"
+    <JobRoleFilterSelect
       :model-value="filters.jobRoleId"
-      :options="jobOptions"
-      name="experience-job-role"
-      label="직무"
-      variant="chip"
+      :roles="roles"
       @update:model-value="
         (value) => {
-          filters.jobRoleId = value ?? ''
+          filters.jobRoleId = value
           $emit('apply')
         }
       "
