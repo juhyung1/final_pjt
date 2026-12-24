@@ -31,12 +31,18 @@ test('깔때기 필터에서 직무를 고르면 그 직무의 기록만 남고 
   await expect(rows(page)).toHaveCount(5)
   await page.getByRole('button', { name: '필터 (0)' }).click()
   const panel = page.getByRole('search', { name: '경험 기록 필터' })
-  const roles = panel.getByRole('radiogroup', { name: '직무' })
-  await expect(roles.locator('label')).toHaveText(['BE', 'FE', 'DE', 'QA', 'ALL'])
-  await expect(roles.getByRole('radio', { name: '전체' })).toBeChecked()
+  const roles = panel.getByRole('combobox', { name: '직무' })
+  await expect(roles.locator('option')).toHaveText([
+    '전체',
+    '백엔드 개발자',
+    '프론트엔드 개발자',
+    '데이터 분석가',
+    'QA 엔지니어',
+  ])
+  await expect(roles).toHaveValue('')
   await expectNoHorizontalOverflow(page)
-  await roles.getByText('FE').click()
-  await expect(roles.getByRole('radio', { name: '프론트엔드 개발자' })).toBeChecked()
+  await roles.selectOption({ label: '프론트엔드 개발자' })
+  await expect(roles).toHaveValue('2')
   await expect(page).toHaveURL(/jobRoleId=2/)
   await expect(rows(page)).toHaveCount(3)
   await expect(page.getByRole('button', { name: '필터 (1)' })).toBeVisible()
@@ -45,7 +51,7 @@ test('깔때기 필터에서 직무를 고르면 그 직무의 기록만 남고 
   await searchBox(page).fill('SQL')
   await expect(panel).toBeHidden()
   await page.getByRole('button', { name: '필터 (1)' }).click()
-  await roles.getByText('DE').click()
+  await roles.selectOption({ label: '데이터 분석가' })
   await expect(page).toHaveURL(/jobRoleId=3/)
   await expect(page).not.toHaveURL(/keyword=/)
   await expect(searchBox(page)).toHaveValue('SQL')
