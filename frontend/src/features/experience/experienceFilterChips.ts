@@ -57,21 +57,3 @@ export const panelFilterCount = (chips: ExperienceFilterChip[]) =>
 export function withoutChip(filters: ExperienceFilters, key: ExperienceFilterChip['key']) {
   return key === 'period' ? { ...filters, from: '', to: '' } : { ...filters, [key]: '' }
 }
-
-// 필터 창의 직무 칩은 약어로 짧게 보인다(12/23 사용자 결정: BE, FE, DE, QA, ALL).
-const ROLE_CODES: [RegExp, string][] = [
-  [/^백엔드/, 'BE'],
-  [/^프론트/, 'FE'],
-  [/^데이터/, 'DE'],
-  [/^QA/i, 'QA'],
-]
-
-/** 직무 칩 선택지. 약어를 모르는 직무는 이름 그대로 보이고, 전체(ALL)는 맨 끝이다. */
-export const roleOptions = (roles: { id: number; name: string }[]) => [
-  ...roles.map(({ id, name }) => ({
-    value: String(id),
-    label: ROLE_CODES.find(([pattern]) => pattern.test(name))?.[1] ?? name,
-    fullLabel: name,
-  })),
-  { value: '', label: 'ALL', fullLabel: '전체' },
-]

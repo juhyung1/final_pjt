@@ -3,7 +3,6 @@ import test from 'node:test'
 import {
   experienceFilterChips,
   panelFilterCount,
-  roleOptions,
   withoutChip,
 } from '../src/features/experience/experienceFilterChips.ts'
 
@@ -79,15 +78,4 @@ test('검색어·직무 칩은 맨 앞이고, 깔때기 수에는 검색어만 �
     experienceFilterChips({ ...base, jobRoleId: '9' }, options)[0].text,
     '직무: 선택한 직무',
   )
-})
-
-test('직무 칩은 BE·FE·DE·QA·ALL 이고 전체 이름을 함께 가진다', () => {
-  const names = ['백엔드', '프론트엔드', '데이터 엔지니어링', 'QA', '보안']
-  const result = roleOptions(names.map((name, i) => ({ id: i + 1, name })))
-  assert.deepEqual(
-    result.map((o) => o.label),
-    ['BE', 'FE', 'DE', 'QA', '보안', 'ALL'],
-  )
-  assert.equal(result[2].fullLabel, '데이터 엔지니어링')
-  assert.deepEqual(result.at(-1), { value: '', label: 'ALL', fullLabel: '전체' })
 })

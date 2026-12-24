@@ -36,18 +36,28 @@ test('필터 창에서 직무와 검색 범위를 고르고 초기화한다', as
   await expect(panel).toBeVisible()
   await expectNoHorizontalOverflow(page)
 
-  await panel.getByText('BE', { exact: true }).click()
+  // 등록 공고 필터와 같은 드롭다운: 전체가 맨 위, "직무 무관"이 맨 끝이다
+  const role = panel.getByRole('combobox', { name: '직무' })
+  await expect(role.locator('option')).toHaveText([
+    '전체',
+    '백엔드 개발자',
+    '프론트엔드 개발자',
+    '데이터 분석가',
+    'QA 엔지니어',
+    '직무 무관',
+  ])
+  await role.selectOption({ label: '백엔드 개발자' })
   await expect(page).toHaveURL(/jobRoleId=\d+/)
-  await expect(panel.getByRole('radio', { name: /백엔드/ })).toBeChecked()
+  await expect(role.locator('option:checked')).toHaveText('백엔드 개발자')
   await expect(bar.getByRole('button', { name: '필터 (1)' })).toBeVisible()
-  await panel.getByText('직무 무관', { exact: true }).click()
+  await role.selectOption({ label: '직무 무관' })
   await expect(page).toHaveURL(/jobRoleId=none/)
   await panel.getByLabel('검색 범위').selectOption({ label: '제목' })
   await expect(bar.getByRole('button', { name: '필터 (2)' })).toBeVisible()
 
   await panel.getByRole('button', { name: '필터 초기화' }).click()
   await expect(page).not.toHaveURL(/jobRoleId|searchIn/)
-  await expect(panel.getByRole('radio', { name: '전체', exact: true })).toBeChecked()
+  await expect(role).toHaveValue('')
   await panel.getByRole('button', { name: '필터 닫기' }).click()
   await expect(panel).toHaveCount(0)
 })

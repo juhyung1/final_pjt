@@ -2,6 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { CAREER_CONDITIONS } from '@/api/postings'
 import BaseSelect from '@/components/common/BaseSelect.vue'
+import JobRoleFilterSelect from '@/components/common/JobRoleFilterSelect.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { PostingFilters } from '@/features/posting/types/view'
 import type { JobRole } from '@/types/jobRole'
@@ -49,14 +50,11 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
       </button>
     </div>
 
-    <BaseSelect
+    <JobRoleFilterSelect
       :model-value="filters.jobRoleId"
-      label="직무"
-      @update:model-value="$emit('change', { jobRoleId: String($event) })"
-    >
-      <option value="">전체</option>
-      <option v-for="role in roles" :key="role.id" :value="String(role.id)">{{ role.name }}</option>
-    </BaseSelect>
+      :roles="roles"
+      @update:model-value="$emit('change', { jobRoleId: $event })"
+    />
 
     <BaseSelect
       :model-value="filters.career"

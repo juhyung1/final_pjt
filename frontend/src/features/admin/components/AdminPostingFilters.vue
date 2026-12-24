@@ -2,6 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
+import JobRoleFilterSelect from '@/components/common/JobRoleFilterSelect.vue'
 import {
   DEADLINE_STATUS_OPTIONS,
   EXTRACT_STATUS_OPTIONS,
@@ -44,14 +45,11 @@ const emit = defineEmits<{
       />
     </div>
     <div class="lg:w-40">
-      <BaseSelect
-        label="직무"
-        :model-value="jobRoleId ?? ''"
-        @update:model-value="emit('change-role', $event === '' ? null : Number($event))"
-      >
-        <option value="">전체</option>
-        <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-      </BaseSelect>
+      <JobRoleFilterSelect
+        :model-value="jobRoleId === null ? '' : String(jobRoleId)"
+        :roles="roles"
+        @update:model-value="emit('change-role', $event ? Number($event) : null)"
+      />
     </div>
     <div class="lg:w-32">
       <BaseSelect
