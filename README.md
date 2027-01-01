@@ -8,9 +8,19 @@
 
 ## 시연 영상
 
-[![Fitroute 시연 영상 (5분 17초)](docs/demo/fitroute-demo-poster.jpg)](docs/demo/fitroute-demo.mp4)
+배포 서버가 내려가도 볼 수 있다. 화면에서 재생되지 않으면 "내려받기"를 누른다.
 
-문제와 해결, 기술, 실제 화면, 개발 과정의 트러블슈팅을 5분 17초에 담았다. 배포 서버가 내려가도 볼 수 있다. 화면에서 재생되지 않으면 [영상 내려받기](docs/demo/fitroute-demo.mp4?raw=true)를 누른다.
+### 프로젝트 소개와 실제 기능 (2분 14초)
+
+[![Fitroute 소개 영상 (2분 14초)](docs/demo/fitroute-intro-poster.jpg)](docs/demo/fitroute-intro.mp4)
+
+어떤 고민에서 시작했는지, 기록부터 분석·실험·비교까지 실제 화면으로 보여 준다. [내려받기](docs/demo/fitroute-intro.mp4?raw=true) · [자막](docs/demo/fitroute-intro.srt)
+
+### 개발 이야기와 트러블슈팅 (3분 30초)
+
+[![Fitroute 개발 영상 (3분 30초)](docs/demo/fitroute-dev-poster.jpg)](docs/demo/fitroute-dev.mp4)
+
+구조, AI 성능 개선, 트러블슈팅 사례 5개, 배포와 운영, 협업 방식을 담았다. [내려받기](docs/demo/fitroute-dev.mp4?raw=true) · [자막](docs/demo/fitroute-dev.srt)
 
 ---
 
@@ -401,7 +411,7 @@ com.ssafy.jobslab/
 | 정리 | 최종 검증 기록 (요구사항별 테스트 결과) | [docs/09_최종_검증_기록.md](docs/09_최종_검증_기록.md) | 12/24 작성 |
 | 정리 | 최종 보고서 (이 문서) | [README.md](README.md). 처음 틀은 [docs/04_README_초안.md](docs/04_README_초안.md) | 있음 |
 | 정리 | 발표 자료 (PPT/PDF) | 제출 zip 에 포함 (저장소에는 두지 않는다) | 제작 중 |
-| 정리 | 시연 영상 (내레이션·자막 포함) | [docs/demo/fitroute-demo.mp4](docs/demo/fitroute-demo.mp4) · [자막](docs/demo/fitroute-demo.srt) | 2027-01-01 추가 |
+| 정리 | 시연 영상 2편 (내레이션·자막 포함) | [소개와 실제 기능](docs/demo/fitroute-intro.mp4) · [개발 이야기](docs/demo/fitroute-dev.mp4) | 2027-01-01 추가 |
 | 정리 | 외부 API·생성형 AI 활용 문서 | [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md) | 12/23 갱신 |
 | 정리 | 개발 기록 (결정·변경·문제 해결·수치) | [docs/README.md](docs/README.md) · [팀 핸드북](docs/TEAM_HANDBOOK.md) · [기능과 기록 찾아보기](docs/OWNERSHIP.md) | 있음 |
 
