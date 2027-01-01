@@ -123,6 +123,7 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
+| 2027-01-01 | WP-05 README 첫 화면 | 로고 배너, 실제 화면 6장, 숫자, 문제 해결 사례를 위로 올리고 긴 표를 접음 | [변경](changes/2027-01-01-README-첫-화면-꾸미기.md) |
 | 2027-01-01 | WP-05 시연 영상 | 배포가 끊겨도 볼 수 있는 영상 2편. 소개와 실제 기능(2분 14초), 구조·AI 개선·트러블슈팅 사례 5개를 담은 개발 이야기(3분 30초) | [변경](changes/2027-01-01-시연-영상.md) |
 | 2026-12-14 | 운영 compose AI 설정 전달 (QA2) | backend가 `AI_API_KEY`만 받던 것을 `AI_BASE_URL`·`AI_MODEL`·`AI_EXTRACT_MODEL`·`AI_EXTRACT_TEMPERATURE`·`AI_DAILY_LIMIT`·`AI_ALLOW_EVAL_EXTRACT`·`AI_RECOVER_ON_STARTUP`도 받게 함. 기본값은 `application.yml`과 같아 지금 운영 동작은 그대로(빈 값이 yml 기본값을 덮어쓰지 않게 `${VAR:-기본값}`). `docker compose config`로 확인 | [변경](changes/2026-12-14-운영-AI-설정-compose-전달.md) · [트러블슈팅](troubleshooting/2026-12-14-운영-설정-확인-명령-비밀값-노출.md) |
 | 2026-12-14 | 면접용 요약 | 역할별 기여, 근거 있는 핵심 수치, 면접 예상 질문 10개와 답 요점 | [면접용 요약](portfolio/면접용-요약.md) |

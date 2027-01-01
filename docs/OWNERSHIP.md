@@ -162,6 +162,7 @@
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
 | 최종 보고서 README (실행 방법·문제 정의·고유 기능·화면 목록) | [README.md](../README.md) · [router/index.ts](../frontend/src/router/index.ts) | [실행 방법 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) · [빈칸 채우기 기록 (12/04)](ares-0410/changes/2026-12-04-README-빈칸-채우기.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-윈도우-실행-명령.md) |
 | 루트 README 최신화 (12/14, WP-01, 문서만) | [README.md](../README.md) · [04_README_초안.md](04_README_초안.md) | [변경 기록](ares-0410/changes/2026-12-14-WP-01-README-초안-최신화.md) |
+| README 첫 화면 (WP-05, 2027-01-01) | [README.md](../README.md) · [이미지](images/readme/) | [변경 기록](inji0212/changes/2027-01-01-README-첫-화면-꾸미기.md) |
 | 시연 영상 2편: 소개와 실제 기능, 개발 이야기 (WP-05, 2027-01-01) | [소개](demo/fitroute-intro.mp4) · [개발](demo/fitroute-dev.mp4) · [README.md](../README.md) | [변경 기록](inji0212/changes/2027-01-01-시연-영상.md) |
 | 제출용 문서 정리 (12/23, WP-01, 문서와 `.env.example`만) | [README.md](../README.md) · [backend/README.md](../backend/README.md) | [변경 기록](ares-0410/changes/2026-12-23-WP-01-제출용-문서-정리.md) |
 | 라우터 가드·없는 경로 | [router/index.ts](../frontend/src/router/index.ts) · [NotFoundView.vue](../frontend/src/views/NotFoundView.vue) | [변경 기록](ares-0410/changes/2026-12-02-라우터-가드-없는-경로.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-라우터-가드와-없는-경로.md) |

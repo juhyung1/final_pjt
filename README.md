@@ -1,28 +1,70 @@
+![Fitroute: 경험을 기록하고 작게 실험하며, 나에게 맞는 직무를 직접 확인하는 서비스. 기록, 분석, 실험, 비교 네 단계](docs/images/readme/banner.jpg)
+
 # Fitroute
 
+**"어떤 직무로 갈 생각이에요?"** 라는 질문에 추천 결과가 아니라 **직접 해 본 경험**으로 답할 수 있게 돕는다.<br>
 경험을 기록하고, 작게 실험해 보며, 나에게 맞는 직무의 근거를 쌓는 서비스다.
 
-> 기준: 2026-12-23 · 담당: 유예린 (취합)
-> 발표 자료는 저장소에 두지 않고 제출 zip 에 넣는다. 시연 영상만 [docs/demo](docs/demo/)에 둔다.
-> 프로젝트 처음 이름은 "직무실험실"이다. 설계 문서 파일 이름에 그대로 남아 있다.
+`Java 25` `Spring Boot 4` `MyBatis` `MySQL 8.4` `Vue 3` `TypeScript` `Tailwind CSS 4` `Docker` `GitHub Actions` `Oracle Cloud`
+
+[시연 영상](#시연-영상) · [사용 흐름](#사용-흐름) · [숫자로 보기](#숫자로-보기) · [문제 해결 사례](#문제-해결-사례) · [아키텍처](#3-아키텍처) · [실행 방법](#5-실행-방법) · [산출물](#8-산출물-목록)
+
+---
 
 ## 시연 영상
 
+| 프로젝트 소개와 실제 기능 (2분 14초) | 개발 이야기와 트러블슈팅 (3분 30초) |
+|:---:|:---:|
+| [![Fitroute 소개 영상 (2분 14초)](docs/demo/fitroute-intro-poster.jpg)](docs/demo/fitroute-intro.mp4) | [![Fitroute 개발 영상 (3분 30초)](docs/demo/fitroute-dev-poster.jpg)](docs/demo/fitroute-dev.mp4) |
+| 어떤 고민에서 시작했는지, 기록부터 비교까지 실제 화면으로 보여 준다 | 구조, AI 성능 개선, 트러블슈팅 5개, 운영과 협업을 담았다 |
+| [내려받기](docs/demo/fitroute-intro.mp4?raw=true) · [자막](docs/demo/fitroute-intro.srt) | [내려받기](docs/demo/fitroute-dev.mp4?raw=true) · [자막](docs/demo/fitroute-dev.srt) |
+
 배포 서버가 내려가도 볼 수 있다. 화면에서 재생되지 않으면 "내려받기"를 누른다.
 
-### 프로젝트 소개와 실제 기능 (2분 14초)
+## 사용 흐름
 
-[![Fitroute 소개 영상 (2분 14초)](docs/demo/fitroute-intro-poster.jpg)](docs/demo/fitroute-intro.mp4)
+| ① 기록 | ② 분석 |
+|:---:|:---:|
+| ![경험 기록 상세와 체크아웃](docs/images/readme/step1-record.jpg) | ![직무 4분면과 근거](docs/images/readme/step2-analysis.jpg) |
+| 한 일과 함께 몰입도, 다시 하고 싶은 정도를 남긴다 | 해 본 정도와 다시 하고 싶은 정도로 직무를 4분면에 놓는다 |
 
-어떤 고민에서 시작했는지, 기록부터 분석·실험·비교까지 실제 화면으로 보여 준다. [내려받기](docs/demo/fitroute-intro.mp4?raw=true) · [자막](docs/demo/fitroute-intro.srt)
+| ③ 실험 | ④ 비교 |
+|:---:|:---:|
+| ![실험 목록](docs/images/readme/step3-experiment.jpg) | ![실험 전후 직무별 변화](docs/images/readme/step4-compare.jpg) |
+| 근거가 부족한 직무는 AI가 제안한 작은 실험으로 직접 해 본다 | 실험 전과 후에 판단이 어떻게 달라졌는지 비교한다 |
 
-### 개발 이야기와 트러블슈팅 (3분 30초)
+| 공고와 내 기록의 차이 | 근거를 보여 주는 챗봇 |
+|:---:|:---:|
+| ![경험 공백 분석](docs/images/readme/posting-gap.jpg) | ![챗봇 대화와 근거](docs/images/readme/chatbot.jpg) |
+| 공고가 많이 찾지만 내 기록에는 없는 역량을 찾는다 | 어떤 자료를 보고 답했는지 함께 보여 준다 |
 
-[![Fitroute 개발 영상 (3분 30초)](docs/demo/fitroute-dev-poster.jpg)](docs/demo/fitroute-dev.mp4)
+## 숫자로 보기
 
-구조, AI 성능 개선, 트러블슈팅 사례 5개, 배포와 운영, 협업 방식을 담았다. [내려받기](docs/demo/fitroute-dev.mp4?raw=true) · [자막](docs/demo/fitroute-dev.srt)
+| 기술 추출 F1 | 목록·검색 응답 p95 | 자동 테스트 | 트러블슈팅 기록 |
+|:---:|:---:|:---:|:---:|
+| **0.70 → 0.89** | **34\~86ms** | **2,900개 이상** | **178건** |
+| 목표 0.80 · 평가용 공고 20건 | 목표 1초 이내 · 로컬 측정 | 프론트 단위 1,616 · 화면 1,319 | 결정 기록 68건 |
+
+측정 조건과 한계는 [9. 측정·평가 결과](#9-측정평가-결과)와 [수치 기록](docs/juhyung1/metrics.md)에 있다. 기록 건수는 2027-01-01에 파일을 센 값이다.
+
+## 문제 해결 사례
+
+| 무슨 일이 있었나 (누르면 기록) | 원인 | 해결 |
+|---|---|---|
+| [팀원이 피드백을 쓰는 순간 기록 주인이 탈퇴하면 500 오류](docs/inji0212/troubleshooting/2026-12-08-탈퇴와-팀원-피드백-겹침-FK-오류.md) | 지우는 사이에 새 피드백이 들어옴 | 기록을 먼저 잠그고 지움. 동시성 테스트 12건 추가 |
+| [공고 2건을 동시에 분석하면 저장이 교착 (10회 중 6회꼴)](docs/juhyung1/troubleshooting/2026-12-03-결과-저장-교착-재실행.md) | MySQL 저장 트랜잭션끼리 잠금이 엇갈림 | AI는 다시 부르지 않고 저장만 재실행. 확인 20건 모두 성공 |
+| [승인받은 공공데이터 키가 403으로 거절됨](docs/juhyung1/troubleshooting/2026-12-01-공공데이터-키-이중-인코딩-403.md) | 이미 인코딩된 키를 한 번 더 인코딩 | 키 모양을 보고 한 번만 인코딩 |
+| [늦게 온 응답이 지금 보는 글을 덮을 수 있음](docs/inji0212/troubleshooting/2026-12-03-화면-늦은-응답-13건.md) | 화면이 바뀐 뒤에도 이전 응답을 그대로 반영 | 요청마다 번호를 붙여 마지막 요청만 반영 |
+| [배포 뒤 열어 둔 탭에서 버튼이 반응하지 않음](docs/inji0212/troubleshooting/2026-12-23-배포-뒤-옛-탭에서-화면이-안-열림.md) | 사라진 파일 요청에 서버가 200과 첫 페이지로 답함 | 없는 파일은 404, 옛 탭은 새 버전으로 다시 엶 |
+
+더 많은 기록은 [기능과 기록 찾아보기](docs/OWNERSHIP.md)에 있다.
 
 ---
+
+> **아래부터는 최종 보고서다.** 기준: 2026-12-23 · 담당: 유예린 (취합)<br>
+> 긴 표는 접어 두었다. 제목 아래의 "펼치기"를 누르면 보인다.<br>
+> 발표 자료는 저장소에 두지 않고 제출 zip 에 넣는다. 시연 영상만 [docs/demo](docs/demo/)에 둔다.<br>
+> 프로젝트 처음 이름은 "직무실험실"이다. 설계 문서 파일 이름에 그대로 남아 있다.
 
 ## 1. 프로젝트 개요
 
@@ -107,6 +149,9 @@ flowchart LR
 
 ### 4.1 원본 기능
 
+<details>
+<summary>펼치기: F1301~F1317 기능 표</summary>
+
 | ID | 기능 | 우선순위 (원본 → 팀) |
 |---|---|---|
 | F1301\~F1304 | 경험 기록 작성·조회·수정·삭제 | 필수 → 필수 |
@@ -118,7 +163,12 @@ flowchart LR
 | F1316 | AI 직무 분석 브리핑 | 심화 → 필수 |
 | F1317 | AI 실험 설계·회고 코칭 | 심화 → 필수 |
 
+</details>
+
 ### 4.2 고유 기능
+
+<details>
+<summary>펼치기: JL01~JL25 기능 표</summary>
 
 구현 여부는 [요구사항 정의서](docs/01_요구사항정의서.md)와 [기능과 기록 찾아보기](docs/OWNERSHIP.md)의 기록을 따른다.
 
@@ -150,7 +200,12 @@ flowchart LR
 | JL24 | AI 공고 도우미 | 추가 (구현) |
 | JL25 | 직무 비교 (D4, RAG 대표 시연, S-17 안의 AI 비교). 문장마다 근거 칩, 누르면 근거 원문 | 추가 (구현) |
 
+</details>
+
 ### 4.3 화면
+
+<details>
+<summary>펼치기: 화면 48개의 경로와 권한</summary>
 
 화면 ID는 [화면 설계서](docs/07_화면설계서.md), 경로는 `frontend/src/router/` (`index.ts`와 `communityRoutes.ts`·`scheduleRoutes.ts`·`coverLetterRoutes.ts`·`githubRoutes.ts`) 기준이다. 권한은 공개 / 회원(로그인 필요) / 운영자(ADMIN)다. ID 가 `-` 인 화면은 화면 ID 를 정하지 않고 나중에 더한 화면이다.
 
@@ -212,7 +267,12 @@ flowchart LR
 - 비로그인은 공개 화면만 본다(12/21부터, `utils/accessGate.ts`). `/`에 가면 랜딩(`/welcome`)이 열리고, 다른 회원 화면에 가면 로그인 화면으로 보냈다가 로그인한 뒤 원래 화면으로 돌아온다. 일반 회원이 운영자 화면에 가면 권한 없음 화면으로 보낸다.
 - 이전 경로 `/challenges`, `/community/challenges`는 `/experiments/challenges`로 넘어간다(`communityRoutes.ts`).
 
+</details>
+
 ### 4.4 12/14 뒤에 더한 것
+
+<details>
+<summary>펼치기: 추가 기능과 기록</summary>
 
 | 기능 | 내용 | 기록 |
 |---|---|---|
@@ -230,6 +290,8 @@ flowchart LR
 
 - 멘토 신청은 서버 API 만 남아 있다. 화면은 12/23에 뺐다.
 
+</details>
+
 ## 5. 실행 방법
 
 > 팀원 노트북(Windows)에서 쓰는 방법이다. 12/08에 새로 받은 폴더에서 DB·백엔드·프론트가 뜨는 것을 확인했다([기록](docs/ares-0410/changes/2026-12-08-README-새-환경-실행-확인.md)). 그 뒤에 `schema.sql`·시드·`.env.example`이 바뀌었고, 이 순서를 처음부터 다시 따라 하는 확인은 하지 않았다. 아래 명령은 12/23 코드의 `docker-compose.yml`·`package.json`·`application.yml`·`.env.example`과 맞춰 보았다.
@@ -244,6 +306,9 @@ flowchart LR
 | MySQL | 8.4 |
 
 ### 5.2 환경 변수
+
+<details>
+<summary>펼치기: .env 만드는 방법과 변수 이름</summary>
 
 - 가장 먼저 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만든다. (Git Bash·macOS `cp .env.example .env`, 명령 프롬프트 `copy .env.example .env`, PowerShell `Copy-Item .env.example .env`). DB·Back-End 단계는 모두 이 파일을 쓴다.
 - 키와 비밀번호는 코드와 문서에 쓰지 않는다. 이름만 `.env.example`에 적고, 값은 각자 `.env`에 넣는다.
@@ -273,6 +338,8 @@ flowchart LR
 
 - 키 값은 키 담당(임주형)에게 Mattermost 개인 메시지로 받는다. 채널·문서·커밋에는 붙이지 않는다.
 - 외부 연동 키는 비어 있어도 서버가 뜨고 그 기능만 꺼진다. 비어 있는 키 이름이 시작 로그에 WARN으로 나온다. DB 값 네 개(`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`)는 꼭 채운다.
+
+</details>
 
 ### 5.3 Database
 
@@ -318,6 +385,9 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 
 ### 6.1 저장소 루트
 
+<details>
+<summary>펼치기: 폴더 설명</summary>
+
 ```text
 backend/            # Spring Boot 서버 (Gradle). migrations/ 에 기존 DB용 SQL
 frontend/           # Vue 3 + TypeScript 화면 (Vite)
@@ -331,7 +401,12 @@ compose.production.yml  # 서버용 compose
 .env.example        # 환경 변수 이름 (값은 .env 에)
 ```
 
+</details>
+
 ### 6.2 Front-End (Vue)
+
+<details>
+<summary>펼치기: frontend 폴더 설명</summary>
 
 ```text
 frontend/src/
@@ -350,7 +425,12 @@ frontend/tests/      # node --test 로 도는 화면 규칙 테스트 (*.test.mj
 frontend/e2e/        # Playwright 화면 테스트
 ```
 
+</details>
+
 ### 6.3 Back-End (Spring Boot)
+
+<details>
+<summary>펼치기: backend 패키지 설명</summary>
 
 ```text
 com.ssafy.jobslab/
@@ -381,6 +461,8 @@ com.ssafy.jobslab/
 ```
 
 - 각 도메인 패키지는 Controller–Service–Mapper 구조를 기본으로 하고, MyBatis 를 쓰는 쿼리는 `src/main/resources/mapper/` 의 MyBatis XML 에 있다.
+
+</details>
 
 ## 7. 팀원·역할
 
@@ -448,6 +530,9 @@ com.ssafy.jobslab/
 
 ### 유예린
 
+<details>
+<summary>펼치기: 느낀점</summary>
+
 11월 말에 도메인과 팀 구성이 갑자기 바뀌어 걱정이 많았습니다. 다른 팀에 비해 시간이 부족하다고 느껴 도메인을 급하게 정한 탓에, 초반에는 개발을 하면서도 우리가 만드는 것이 정확히 어떤 서비스인지 잘 그려지지 않았고, 그만큼 AI에 많이 의존했습니다. 하지만 셋이 각자 잘하는 일과 해 보고 싶은 역할을 맡아 진행하면서 서로 부족한 부분을 채워 주다 보니, 서비스의 목적이 점점 분명해졌습니다. 목적이 분명해지자 AI를 쓰는 방식도 달라졌습니다. 나온 결과를 그대로 받기보다, 무엇을 만들지 먼저 정하고 결과가 우리 서비스에 맞는지 직접 확인하게 되었습니다. 개발 속도도 예상보다 빨라서, 나중에는 이 변화가 오히려 잘된 일이라고 느꼈습니다.
 
 처음에는 제가 팀에 짐이 될까 걱정했습니다. 그래도 SSAFY 내에서 자율 프로젝트를 했던 경험을 살려 초기에 협업 및 개인 작업 환경을 직접 잘 구축해 둔 덕분에, 이후 작업을 효율적으로 할 수 있었습니다.
@@ -456,7 +541,12 @@ com.ssafy.jobslab/
 
 마지막 주에는 팀원 모두가 사용자 입장에서 QA를 했는데, 하나를 고치면 또 고칠 곳이 보이는 일이 끝없이 반복되었습니다. 꼼꼼한 성격이 단점이라고 느낀 적이 많았는데, QA를 하면서 장점이 될 수도 있겠다고 생각했습니다. 이러한 과정을 겪으며 개발 자체만큼이나 그 전후 단계인 기획과 QA에 시간을 아끼지 말아야 한다는 것을 배웠습니다.
 
+</details>
+
 ### 이인지
+
+<details>
+<summary>펼치기: 느낀점</summary>
 
 **혼자서는 맞던 코드도, 함께 놓으면 다시 확인해야 했습니다**
 
@@ -470,7 +560,12 @@ com.ssafy.jobslab/
 
 AI를 쓰면 모든 것이 쉽게 해결될 줄 알았습니다. 하지만 AI가 문제를 짚어 주어도 왜 생겼는지 이해하고 어떻게 고칠지 정하는 일은 저의 몫이었습니다. 무엇을 우리가 직접 결정할지, 팀이 함께 쓸 Claude 스킬과 규칙을 어떻게 둘지도 먼저 정해야 했습니다. AI를 쓴다고 협업이 줄어드는 것이 아니라, 더 꼼꼼히 계획하고 함께 확인해야 한다는 것을 배웠습니다. 앞으로도 제 코드가 돌아가는지에서 멈추지 않고, 다른 사람의 코드와 만났을 때도 괜찮은지 확인하는 개발자가 되겠습니다.
 
+</details>
+
 ### 임주형
+
+<details>
+<summary>펼치기: 느낀점</summary>
 
 **AI와 함께 만든 것도, 제가 설명할 수 있어야 제 것이었습니다**
 
@@ -481,3 +576,5 @@ AI를 쓰면 모든 것이 쉽게 해결될 줄 알았습니다. 하지만 AI가
 원인을 알고 나니 고칠 방법도 보였습니다. 한 줄에 적힌 기술을 모두 뽑도록 프롬프트를 고치고, 자주 나오는 기술 67개 목록으로 빠진 것을 한 번 더 찾게 했습니다. 평가용 공고 20건으로 잰 F1 점수는 0.695에서 0.785로 올랐고, 같은 정답으로 모델을 비교해 바꾼 뒤에는 0.894가 되었습니다. 점수가 오른 것도 기뻤지만, 왜 올랐는지 단계별로 설명할 수 있게 된 것이 더 뿌듯했습니다.
 
 AI는 만드는 시간을 줄여 주었지만, 이해까지 대신해 주지는 않았습니다. 앞으로도 AI를 적극적으로 활용하면서, 제가 만든 기능이 어떻게 동작하고 왜 그렇게 만들었는지 제 말로 설명할 수 있는 개발자가 되겠습니다.
+
+</details>
